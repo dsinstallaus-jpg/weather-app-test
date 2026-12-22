@@ -246,7 +246,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v17 ===== */
+/* ===== Weather graph app, v18 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -270,13 +270,13 @@ const LINES = {
 };
 const THEMES = {
   dark: {day:'#1d4e78', night:'#141a24', twi:'#1a3c5c', grid:'rgba(255,255,255,.07)', base:'rgba(255,255,255,.2)', mid:'rgba(255,255,255,.18)',
-    hour:'#7f9bb0', now:'rgba(255,255,255,.45)', nowText:'#c8d6e0', muted:'#8aa4b8', cursor:'#1e9bff', arrowStroke:'#0b1e2d', icon:'#fff', meta:'#0b1e2d', skyTop:'#7bbcf0', skyOp:.5, cloudOp:.16, starOp:.95, starR:1.4,
+    hour:'#7f9bb0', now:'rgba(255,255,255,.45)', nowText:'#c8d6e0', muted:'#8aa4b8', cursor:'#1e9bff', arrowStroke:'#0b1e2d', icon:'#fff', meta:'#0b1e2d', skyTop:'#7bbcf0', skyOp:.5, cloudOp:.16, starOp:.95, starR:1.4, sunOp:.45,
     lines:{rainProb:'#3fb0ff', rainAmt:'#6fd0ff', temp:'#ff3b3b', feels:'#ffa830', wind:'#a9c4d8', gust:'#d5dee6', humidity:'#26c6a6', cloud:'#a0a8b0', uv:'#c77dff'},
     wind:['#d8f53a','#8be32f','#26c43c','#29c5f6','#2f80ff','#b04df0','#ff3b3b'],
     rain:[[0.2,'#e6e6ff'],[0.5,'#b4b4ff'],[1.5,'#8c8cff'],[2.5,'#6b6bff'],[4,'#00d8c3'],[6,'#00b3a6'],[10,'#3fbf9f'],
       [15,'#ffff00'],[20,'#ffc800'],[35,'#ff9600'],[50,'#ff6400'],[80,'#ff2a2a'],[120,'#ff4d6d'],[200,'#ff7ab8']]},
   light: {day:'#dbe6f1', night:'#a7b8cc', twi:'#c2d1e1', grid:'rgba(0,0,0,.09)', base:'rgba(0,0,0,.28)', mid:'rgba(0,0,0,.14)',
-    hour:'#44536a', now:'rgba(0,0,0,.5)', nowText:'#2f3c4a', muted:'#4f5e6d', cursor:'#0b5fc0', arrowStroke:'#dbe6f1', icon:'#333', meta:'#cdd9e6', skyTop:'#8fbde4', skyOp:.7, cloudOp:.75, starOp:1, starR:1.5,
+    hour:'#44536a', now:'rgba(0,0,0,.5)', nowText:'#2f3c4a', muted:'#4f5e6d', cursor:'#0b5fc0', arrowStroke:'#dbe6f1', icon:'#333', meta:'#cdd9e6', skyTop:'#8fbde4', skyOp:.7, cloudOp:.75, starOp:1, starR:1.5, sunOp:.6,
     lines:{rainProb:'#0b62c4', rainAmt:'#2f7fc0', temp:'#cc0f18', feels:'#c9650a', wind:'#455d72', gust:'#66778a', humidity:'#0c8a72', cloud:'#5f6b78', uv:'#8238c2'},
     wind:['#9aa800','#5ea51a','#1f9a3a','#0b93c4','#1f5fd6','#8a2fc4','#d0121b'],
     rain:[[0.2,'#8a96d8'],[0.5,'#6670d9'],[1.5,'#4a50d0'],[2.5,'#2b2fc0'],[4,'#009c8c'],[6,'#00857a'],[10,'#1f7a68'],
@@ -630,11 +630,15 @@ function render(resetScroll) {
   // faint sky textures: soft sky glow and a few clouds on day bands, stars on night bands
   const stars = [[8,14,1.1,.9],[31,52,.7,.6],[47,23,.9,.8],[66,71,.6,.5],[83,37,1.2,.9],[102,9,.7,.6],[118,58,.9,.7],[139,28,.6,.5],[151,80,1,.8],[170,45,.7,.6],[188,16,1,.9],[203,66,.6,.5],[221,34,.8,.7],[236,88,.7,.6]];
   o.push(`<defs><linearGradient id="dayGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.skyTop}" stop-opacity="${T.skyOp}"/><stop offset=".7" stop-color="${T.skyTop}" stop-opacity="0"/></linearGradient>` +
+    `<radialGradient id="bgSun"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#ffd860"/><stop offset="1" stop-color="#ffd860" stop-opacity="0"/></radialGradient>` +
     `<pattern id="starPat" width="240" height="96" patternUnits="userSpaceOnUse">${stars.map(([x, y, r, a]) => `<circle cx="${x}" cy="${y}" r="${(r * (T.starR || 1)).toFixed(2)}" fill="#fff" opacity="${a}"/>`).join('')}</pattern></defs>`);
   for (const [a, b] of days_) {
     const x0 = tx(a), x1 = tx(b), w = x1 - x0;
     if (x1 < 0 || x0 > PW) continue;
     o.push(`<rect x="${x0.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${H}" fill="url(#dayGlow)"/>`);
+    // faint sun in the day sky, peeking between the clouds (mirrors the night stars)
+    const sx = x0 + w * 0.47, sy = H * 0.13;
+    o.push(`<g opacity="${T.sunOp}"><circle cx="${sx.toFixed(0)}" cy="${sy.toFixed(0)}" r="34" fill="url(#bgSun)"/><circle cx="${sx.toFixed(0)}" cy="${sy.toFixed(0)}" r="12" fill="#ffe27a"/></g>`);
     for (const [f, yy, sc] of [[0.22, 0.16, 1], [0.62, 0.1, 1.3], [0.85, 0.24, .8]]) {
       const cx = x0 + w * f, cy = H * yy;
       o.push(`<g transform="translate(${cx.toFixed(0)},${cy.toFixed(0)}) scale(${sc})" fill="#fff" opacity="${T.cloudOp}"><circle cx="0" cy="0" r="14"/><circle cx="16" cy="-8" r="18"/><circle cx="36" cy="-2" r="15"/><rect x="-12" y="0" width="60" height="14" rx="7"/></g>`);
