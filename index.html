@@ -246,7 +246,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v16 ===== */
+/* ===== Weather graph app, v17 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -269,9 +269,9 @@ const LINES = {
   uv:       {label:'UV index', short:'UV', color:'#c77dff', scale:'uv', key:'uv_index', width:2},
 };
 const THEMES = {
-  dark: {day:'#0e2b42', night:'#141a24', twi:'#12354f', grid:'rgba(255,255,255,.07)', base:'rgba(255,255,255,.2)', mid:'rgba(255,255,255,.18)',
-    hour:'#7f9bb0', now:'rgba(255,255,255,.45)', nowText:'#c8d6e0', muted:'#8aa4b8', cursor:'#1e9bff', arrowStroke:'#0b1e2d', icon:'#fff', meta:'#0b1e2d', skyTop:'#4a8fcc', skyOp:.44, cloudOp:.1, starOp:.95, starR:1.4,
-    lines:{rainProb:'#1e9bff', rainAmt:'#4fc3f7', temp:'#ff2d2d', feels:'#ff9f1a', wind:'#8fb0c8', gust:'#d5dee6', humidity:'#26c6a6', cloud:'#a0a8b0', uv:'#c77dff'},
+  dark: {day:'#1d4e78', night:'#141a24', twi:'#1a3c5c', grid:'rgba(255,255,255,.07)', base:'rgba(255,255,255,.2)', mid:'rgba(255,255,255,.18)',
+    hour:'#7f9bb0', now:'rgba(255,255,255,.45)', nowText:'#c8d6e0', muted:'#8aa4b8', cursor:'#1e9bff', arrowStroke:'#0b1e2d', icon:'#fff', meta:'#0b1e2d', skyTop:'#7bbcf0', skyOp:.5, cloudOp:.16, starOp:.95, starR:1.4,
+    lines:{rainProb:'#3fb0ff', rainAmt:'#6fd0ff', temp:'#ff3b3b', feels:'#ffa830', wind:'#a9c4d8', gust:'#d5dee6', humidity:'#26c6a6', cloud:'#a0a8b0', uv:'#c77dff'},
     wind:['#d8f53a','#8be32f','#26c43c','#29c5f6','#2f80ff','#b04df0','#ff3b3b'],
     rain:[[0.2,'#e6e6ff'],[0.5,'#b4b4ff'],[1.5,'#8c8cff'],[2.5,'#6b6bff'],[4,'#00d8c3'],[6,'#00b3a6'],[10,'#3fbf9f'],
       [15,'#ffff00'],[20,'#ffc800'],[35,'#ff9600'],[50,'#ff6400'],[80,'#ff2a2a'],[120,'#ff4d6d'],[200,'#ff7ab8']]},
