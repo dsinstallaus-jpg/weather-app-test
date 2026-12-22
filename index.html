@@ -67,7 +67,7 @@ button{cursor:pointer}
 .pill b{font-weight:400}
 .pill b+b{border-left:1px solid var(--sep2);margin-left:4.8px;padding-left:4.8px}
 .pill.l{left:6px}.pill.r{right:6px}
-#readout{position:absolute;z-index:3;border:1px solid var(--sep);left:50%;top:32px;box-sizing:border-box;height:60px;transform:translateX(-50%);background:var(--pill);border-radius:16px;padding:0 12px;font-size:clamp(12.5px,4.1vw,16.5px);line-height:1.25;overflow:hidden;text-align:center;width:calc(100% - 16px);max-width:620px;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;flex-wrap:nowrap;justify-content:space-evenly;align-items:center;gap:0 10px;white-space:nowrap}
+#readout{position:absolute;z-index:3;border:1px solid var(--sep);left:50%;top:32px;box-sizing:border-box;height:60px;transform:translateX(-50%);background:var(--pill);border-radius:16px;padding:0 10px;font-size:16.5px;line-height:1.25;overflow:hidden;text-align:center;width:calc(100% - 16px);max-width:620px;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;flex-wrap:nowrap;justify-content:space-evenly;align-items:center;gap:0 8px;white-space:nowrap}
 #readout:empty{display:none}
 .dayLbl{position:absolute;top:7px;font-size:14px;white-space:nowrap;transform:translateX(-50%);color:var(--muted2);text-shadow:var(--tshadow)}
 .dayLbl b{color:var(--text);font-weight:600}
@@ -249,7 +249,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v23 ===== */
+/* ===== Weather graph app, v24 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -749,14 +749,13 @@ function updateCursor() {
     if (id === 'wind' && v != null && fc.h.wind_direction_10m && fc.h.wind_direction_10m[i] != null) txt += ' ' + compass(fc.h.wind_direction_10m[i]);
     if (id === 'gust') txt = 'gusts ' + txt;
     if (id === 'feels') txt = 'feels ' + txt;
-    if (id === 'rainAmt') txt = txt + ' rain';
     let col = L.color;
     if (id === 'wind' && v != null) col = windColor((fc.h[L.key] || [])[i]);
     if (id === 'rainAmt') col = rainColor((fc.h[L.key] || [])[i]);
     let arrow = '';
     if (id === 'wind' && v != null && fc.h.wind_direction_10m && fc.h.wind_direction_10m[i] != null) {
       const rot = ((fc.h.wind_direction_10m[i] + 180) % 360).toFixed(0);
-      arrow = `<svg width="17" height="17" viewBox="-10 -10 20 20" style="vertical-align:-3px;margin-left:5px"><path d="M0,-9L6,7L0,3L-6,7Z" transform="rotate(${rot})" fill="${col}" stroke="${T.arrowStroke}" stroke-width=".7" stroke-linejoin="round"/></svg>`;
+      arrow = `<svg width="1.05em" height="1.05em" viewBox="-10 -10 20 20" style="vertical-align:-.18em;margin-left:.3em"><path d="M0,-9L6,7L0,3L-6,7Z" transform="rotate(${rot})" fill="${col}" stroke="${T.arrowStroke}" stroke-width=".7" stroke-linejoin="round"/></svg>`;
     }
     items.push({id, html:`<span style="color:${col}">${esc(txt)}${arrow}</span>`});
     if (v != null && !L.bars) dots.push(`<circle cx="${x}" cy="${Y(clamp(s.frac(v), -0.02, 1.03)).toFixed(1)}" r="5.5" fill="#fff" stroke="${L.color}" stroke-width="3"/>`);
@@ -765,12 +764,20 @@ function updateCursor() {
   const kind = sceneKind(fc.h.weather_code && fc.h.weather_code[i], fc.h.wind_speed_10m && fc.h.wind_speed_10m[i]);
   const sf = sunFrac(i), phase = phaseOf(sf);
   const scene = kind ? `<div class="scene" aria-hidden="true">${sceneSVG(kind, phase, sf)}</div>` : '';
-  // one row, in a fixed order: time, rain %, temperature, wind, then any other lines
-  const RO = ['rainProb', 'temp', 'wind', 'rainAmt', 'feels', 'gust', 'humidity', 'cloud', 'uv'];
-  items.sort((a, b) => RO.indexOf(a.id) - RO.indexOf(b.id));
+  // one row: the hour, then the values in the same order as the graph lines list in settings (up/down arrows)
   $('#readout').innerHTML = items.length ? `${scene}<span class="t">${fmtTime(fc.t[i]).replace(':', 'H')}</span>${items.map(x => x.html).join('')}` : '';
+  fitReadout();
   $('#readout').title = kind ? kind.replace('lightrain', 'light rain') + ', ' + phase : '';
   positionHandle();
+}
+// shrink the info tile text just enough to keep everything on one row (narrow phones, e.g. a Fold's front screen).
+// It only shrinks while you scrub, so the size doesn't jump from hour to hour; it resets on each redraw.
+function fitReadout() {
+  const ro = $('#readout'); if (!ro.firstChild || !geom) return;
+  let fs = geom.roFont || 16.5;
+  ro.style.fontSize = fs + 'px';
+  while (ro.scrollWidth > ro.clientWidth + 1 && fs > 10) { fs -= 0.5; ro.style.fontSize = fs + 'px'; }
+  geom.roFont = fs;
 }
 function positionDayLabels() {
   if (!geom) return;
