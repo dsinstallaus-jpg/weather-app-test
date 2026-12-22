@@ -67,7 +67,7 @@ button{cursor:pointer}
 .pill b{font-weight:400}
 .pill b+b{border-left:1px solid var(--sep2);margin-left:4.8px;padding-left:4.8px}
 .pill.l{left:6px}.pill.r{right:6px}
-#readout{position:absolute;z-index:3;border:1px solid var(--sep);left:50%;top:38px;transform:translateX(-50%);background:var(--pill);border-radius:17.5px;padding:6.6px 15.4px;font-size:16.5px;overflow:hidden;text-align:center;max-width:calc(100% - 16px);box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 13px}
+#readout{position:absolute;z-index:3;border:1px solid var(--sep);left:50%;top:38px;transform:translateX(-50%);background:var(--pill);border-radius:15px;padding:4px 12px;font-size:clamp(12.5px,4.1vw,16.5px);line-height:1.25;overflow:hidden;text-align:center;width:calc(100% - 16px);max-width:620px;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;flex-wrap:nowrap;justify-content:space-evenly;align-items:center;gap:0 10px;white-space:nowrap}
 #readout:empty{display:none}
 .dayLbl{position:absolute;top:7px;font-size:14px;white-space:nowrap;transform:translateX(-50%);color:var(--muted2);text-shadow:var(--tshadow)}
 .dayLbl b{color:var(--text);font-weight:600}
@@ -106,6 +106,9 @@ button{cursor:pointer}
 /* OpenStreetMap base: dimmed dark version in dark mode, plain in light mode */
 :root:not([data-theme=light]) .osm-base{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.55)}
 :root[data-theme=light] .osm-base{filter:saturate(.85)}
+/* greyscale OpenStreetMap choices (same in both themes) so the rain radar is the only colour on the map */
+.osm-grey-light{filter:grayscale(1) brightness(1.08) contrast(.85)}
+.osm-grey-dark{filter:grayscale(1) invert(1) brightness(.85) contrast(.85)}
 /* map settings panel */
 .mapBtn{width:34px;height:34px;display:grid;place-items:center;background:var(--bar);border:1px solid var(--border);border-radius:6px;color:var(--text)}
 #mapPanel{position:absolute;top:10px;right:54px;z-index:1001;width:250px;max-width:calc(100% - 70px);background:var(--panelbg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:14px;display:none}
@@ -246,7 +249,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v21 ===== */
+/* ===== Weather graph app, v22 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -291,7 +294,7 @@ const DEFAULTS = {
   order: ['rainProb','temp','wind','rainAmt','feels','gust','humidity','cloud','uv'],
   units: {temp:'c', wind:'kmh', rain:'mm', time:'24'},
   model: 'best_match', days: 1, v: 4, theme: 'dark',
-  map: {token:'', style:'dark', labels:false, marker:true, base:'osm'},
+  map: {token:'', style:'dark', labels:false, marker:true, base:'osm', basePicked:false},
   radar: {opacity:0.7, smooth:true, speed:550},
   bom: {show:true, station:'auto', range:'3'}
 };
@@ -604,7 +607,7 @@ function render(resetScroll) {
   const oldHourAtLeft = geom ? sc.scrollLeft / geom.pxH : null;
   const n = fc.t.length, days = S.days, pxH = W / (days * 24);
   const PW = Math.max(W, Math.round((n - 1) * pxH));
-  const top = 120, bot = 25, ph = H - top - bot;
+  const top = 104, bot = 25, ph = H - top - bot;
   const X = i => i * pxH, Y = f => top + (1 - f) * ph;
   const tx = w => (w - fc.t[0]) / 3600000 * pxH;
   const scales = buildScales();
@@ -755,14 +758,17 @@ function updateCursor() {
       const rot = ((fc.h.wind_direction_10m[i] + 180) % 360).toFixed(0);
       arrow = `<svg width="17" height="17" viewBox="-10 -10 20 20" style="vertical-align:-3px;margin-left:5px"><path d="M0,-9L6,7L0,3L-6,7Z" transform="rotate(${rot})" fill="${col}" stroke="${T.arrowStroke}" stroke-width=".7" stroke-linejoin="round"/></svg>`;
     }
-    items.push(`<span style="color:${col}">${esc(txt)}${arrow}</span>`);
+    items.push({id, html:`<span style="color:${col}">${esc(txt)}${arrow}</span>`});
     if (v != null && !L.bars) dots.push(`<circle cx="${x}" cy="${Y(clamp(s.frac(v), -0.02, 1.03)).toFixed(1)}" r="5.5" fill="#fff" stroke="${L.color}" stroke-width="3"/>`);
   }
   $('#curDots').innerHTML = dots.join('');
   const kind = sceneKind(fc.h.weather_code && fc.h.weather_code[i], fc.h.wind_speed_10m && fc.h.wind_speed_10m[i]);
   const sf = sunFrac(i), phase = phaseOf(sf);
   const scene = kind ? `<div class="scene" aria-hidden="true">${sceneSVG(kind, phase, sf)}</div>` : '';
-  $('#readout').innerHTML = items.length ? `${scene}<span class="t">${fmtTime(fc.t[i]).replace(':', 'H')}</span>${items.join('')}` : '';
+  // one row, in a fixed order: time, rain %, temperature, wind, then any other lines
+  const RO = ['rainProb', 'temp', 'wind', 'rainAmt', 'feels', 'gust', 'humidity', 'cloud', 'uv'];
+  items.sort((a, b) => RO.indexOf(a.id) - RO.indexOf(b.id));
+  $('#readout').innerHTML = items.length ? `${scene}<span class="t">${fmtTime(fc.t[i]).replace(':', 'H')}</span>${items.map(x => x.html).join('')}` : '';
   $('#readout').title = kind ? kind.replace('lightrain', 'light rain') + ', ' + phase : '';
   positionHandle();
 }
@@ -1012,6 +1018,8 @@ function mapNote(t) { const n = $('#mapNote'); n.textContent = t || ''; n.classL
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors';
 const BASES = {
   osm: {name:'OpenStreetMap', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, className:'osm-base', attribution:OSM_ATTR}},
+  greylight: {name:'Greyscale light', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, className:'osm-grey-light', attribution:OSM_ATTR}},
+  greydark: {name:'Greyscale dark', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, className:'osm-grey-dark', attribution:OSM_ATTR}},
   positron: {name:'CARTO Positron (light)', url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', opt:{maxZoom:19, subdomains:'abcd', attribution:OSM_ATTR + ' © <a href="https://carto.com/attributions" target="_blank">CARTO</a>'}},
   darkmatter: {name:'CARTO Dark Matter (dark)', url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', opt:{maxZoom:19, subdomains:'abcd', attribution:OSM_ATTR + ' © <a href="https://carto.com/attributions" target="_blank">CARTO</a>'}},
   topo: {name:'OpenTopoMap (terrain)', url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', opt:{maxZoom:17, subdomains:'abc', attribution:'Map data: ' + OSM_ATTR + ', SRTM | Map style: © <a href="https://opentopomap.org" target="_blank">OpenTopoMap</a> (CC-BY-SA)'}},
@@ -1020,7 +1028,9 @@ const BASES = {
 function setBase() {
   if (baseLayer) map.removeLayer(baseLayer);
   mapNote('');
-  const b = BASES[S.map.base] || BASES.osm;
+  const key = BASES[S.map.base] ? S.map.base : 'osm';
+  const b = BASES[key];
+  const sel = document.getElementById('mpBase'); if (sel) sel.value = key;
   // only plain OpenStreetMap gets the dark-mode dimming (via its .osm-base class)
   baseLayer = L.tileLayer(b.url, b.opt);
   let errs = 0;
@@ -1065,11 +1075,12 @@ function addMapPanel() {
     <div class="mrow"><label for="mpMarker">Show my place</label><input id="mpMarker" type="checkbox"></div>
     <div class="mrow"><label for="mpBom">Show BOM radar window</label><input id="mpBom" type="checkbox"></div>
     <div class="mrow"><button type="button" id="mpCentre" class="ghost">Centre on place</button></div>
-    <p class="hint" style="margin:4px 0 0">Plain OpenStreetMap is dimmed in dark mode; the other maps show as they are.</p>`;
+    <p class="hint" style="margin:4px 0 0">Plain OpenStreetMap is dimmed in dark mode; the other maps look the same in both themes.</p>`;
   L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p);
-  $('#mpBase').value = S.map.base; $('#mpOp').value = S.radar.opacity; $('#mpSpeed').value = String(S.radar.speed);
+$('#mpOp').value = S.radar.opacity; $('#mpSpeed').value = String(S.radar.speed);
   $('#mpSmooth').checked = S.radar.smooth; $('#mpMarker').checked = S.map.marker; $('#mpBom').checked = S.bom.show;
-  $('#mpBase').onchange = e => { S.map.base = e.target.value; saveSettings(); setBase(); };
+  $('#mpBase').value = BASES[S.map.base] ? S.map.base : 'osm';
+  $('#mpBase').onchange = e => { S.map.base = e.target.value; S.map.basePicked = true; saveSettings(); setBase(); };
   $('#mpOp').oninput = e => { S.radar.opacity = +e.target.value; saveSettings(); showFrame(radar.idx); };
   $('#mpSpeed').onchange = e => { S.radar.speed = +e.target.value; saveSettings(); };
   $('#mpSmooth').onchange = e => { S.radar.smooth = e.target.checked; saveSettings(); resetRadarLayers(); showFrame(radar.idx); };
