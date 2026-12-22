@@ -17,12 +17,12 @@
 }
 /* light theme: soft sky blue-grey */
 :root[data-theme=light]{
-  --bg:#c9d4de; --bar:#d6dee6; --line:rgba(0,0,0,.08);
-  --text:#1c2731; --text2:#25313c; --strong:#0f1820; --muted:#55626e; --muted2:#5b6874; --accent:#0b62c4; --pill:#e4eaf0; --pillsh:0 1px 3px rgba(20,40,60,.18);
-  --field:#e9eef3; --border:#a9b6c3; --border2:#95a3b1; --hover:#c8d3de; --sep:#bcc7d2; --sep2:#aab6c2; --sel:#c3d6ea; --deep:#dfe6ec;
-  --mapbg:#cfd8e0; --handlebg:rgba(228,234,240,.75); --panelbg:rgba(222,229,236,.97); --tshadow:0 1px 2px rgba(228,234,240,.9); --cancelf:none;
-  --attrbg:rgba(222,229,236,.8); --attrfg:#3f4b56;
-  --sceneop:.55; --scenetint:.45; --rosh:0 1px 2px rgba(228,234,240,.95),0 0 6px rgba(228,234,240,.8);
+  --bg:#bfcfe0; --bar:#cdd9e6; --line:rgba(0,0,0,.08);
+  --text:#1a2633; --text2:#22303e; --strong:#0e1722; --muted:#4f5e6d; --muted2:#556575; --accent:#0b5fc0; --pill:#dfe8f2; --pillsh:0 1px 3px rgba(20,40,70,.2);
+  --field:#e6edf5; --border:#9fb2c7; --border2:#8aa0b6; --hover:#bccde0; --sep:#b2c3d5; --sep2:#a0b4c8; --sel:#bcd3ec; --deep:#d8e3ee;
+  --mapbg:#c6d3e0; --handlebg:rgba(223,232,242,.75); --panelbg:rgba(216,227,238,.97); --tshadow:0 1px 2px rgba(223,232,242,.9); --cancelf:none;
+  --attrbg:rgba(216,227,238,.8); --attrfg:#3b4856;
+  --sceneop:.55; --scenetint:.45; --rosh:0 1px 2px rgba(223,232,242,.95),0 0 6px rgba(223,232,242,.8);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -247,7 +247,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v14 ===== */
+/* ===== Weather graph app, v15 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -276,9 +276,9 @@ const THEMES = {
     wind:['#d8f53a','#8be32f','#26c43c','#29c5f6','#2f80ff','#b04df0','#ff3b3b'],
     rain:[[0.2,'#e6e6ff'],[0.5,'#b4b4ff'],[1.5,'#8c8cff'],[2.5,'#6b6bff'],[4,'#00d8c3'],[6,'#00b3a6'],[10,'#3fbf9f'],
       [15,'#ffff00'],[20,'#ffc800'],[35,'#ff9600'],[50,'#ff6400'],[80,'#ff2a2a'],[120,'#ff4d6d'],[200,'#ff7ab8']]},
-  light: {day:'#dde5ec', night:'#c5cfd9', twi:'#d2dbe4', grid:'rgba(0,0,0,.08)', base:'rgba(0,0,0,.28)', mid:'rgba(0,0,0,.14)',
-    hour:'#55626e', now:'rgba(0,0,0,.45)', nowText:'#3f4b56', muted:'#55626e', cursor:'#0b62c4', arrowStroke:'#dde5ec', icon:'#333', meta:'#d6dee6', skyTop:'#8fbde4', skyOp:.35, cloudOp:.4, starOp:.7,
-    lines:{rainProb:'#0b6fd6', rainAmt:'#3a8fd0', temp:'#d0121b', feels:'#d9730d', wind:'#5b7488', gust:'#8a96a1', humidity:'#0f9a80', cloud:'#7b848c', uv:'#8e3fcf'},
+  light: {day:'#dbe6f1', night:'#a7b8cc', twi:'#c2d1e1', grid:'rgba(0,0,0,.09)', base:'rgba(0,0,0,.28)', mid:'rgba(0,0,0,.14)',
+    hour:'#44536a', now:'rgba(0,0,0,.5)', nowText:'#2f3c4a', muted:'#4f5e6d', cursor:'#0b5fc0', arrowStroke:'#dbe6f1', icon:'#333', meta:'#cdd9e6', skyTop:'#8fbde4', skyOp:.35, cloudOp:.4, starOp:.7,
+    lines:{rainProb:'#0b62c4', rainAmt:'#2f7fc0', temp:'#cc0f18', feels:'#c9650a', wind:'#455d72', gust:'#66778a', humidity:'#0c8a72', cloud:'#5f6b78', uv:'#8238c2'},
     wind:['#9aa800','#5ea51a','#1f9a3a','#0b93c4','#1f5fd6','#8a2fc4','#d0121b'],
     rain:[[0.2,'#8a96d8'],[0.5,'#6670d9'],[1.5,'#4a50d0'],[2.5,'#2b2fc0'],[4,'#009c8c'],[6,'#00857a'],[10,'#1f7a68'],
       [15,'#b39500'],[20,'#c98200'],[35,'#d96400'],[50,'#d94800'],[80,'#c8102e'],[120,'#a3001b'],[200,'#6e0013']]}
