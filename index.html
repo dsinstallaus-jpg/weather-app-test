@@ -67,7 +67,7 @@ button{cursor:pointer}
 .pill b{font-weight:400}
 .pill b+b{border-left:1px solid var(--sep2);margin-left:4.8px;padding-left:4.8px}
 .pill.l{left:6px}.pill.r{right:6px}
-#readout{position:absolute;z-index:3;border:1px solid var(--sep);left:50%;top:38px;transform:translateX(-50%);background:var(--pill);border-radius:15px;padding:4px 12px;font-size:clamp(12.5px,4.1vw,16.5px);line-height:1.25;overflow:hidden;text-align:center;width:calc(100% - 16px);max-width:620px;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;flex-wrap:nowrap;justify-content:space-evenly;align-items:center;gap:0 10px;white-space:nowrap}
+#readout{position:absolute;z-index:3;border:1px solid var(--sep);left:50%;top:32px;box-sizing:border-box;height:60px;transform:translateX(-50%);background:var(--pill);border-radius:16px;padding:0 12px;font-size:clamp(12.5px,4.1vw,16.5px);line-height:1.25;overflow:hidden;text-align:center;width:calc(100% - 16px);max-width:620px;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;flex-wrap:nowrap;justify-content:space-evenly;align-items:center;gap:0 10px;white-space:nowrap}
 #readout:empty{display:none}
 .dayLbl{position:absolute;top:7px;font-size:14px;white-space:nowrap;transform:translateX(-50%);color:var(--muted2);text-shadow:var(--tshadow)}
 .dayLbl b{color:var(--text);font-weight:600}
@@ -249,7 +249,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v22 ===== */
+/* ===== Weather graph app, v23 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
