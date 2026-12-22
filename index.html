@@ -246,7 +246,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v18 ===== */
+/* ===== Weather graph app, v19 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -750,14 +750,19 @@ function updateCursor() {
     let col = L.color;
     if (id === 'wind' && v != null) col = windColor((fc.h[L.key] || [])[i]);
     if (id === 'rainAmt') col = rainColor((fc.h[L.key] || [])[i]);
-    items.push(`<span style="color:${col}">${esc(txt)}</span>`);
+    let arrow = '';
+    if (id === 'wind' && v != null && fc.h.wind_direction_10m && fc.h.wind_direction_10m[i] != null) {
+      const rot = ((fc.h.wind_direction_10m[i] + 180) % 360).toFixed(0);
+      arrow = `<svg width="17" height="17" viewBox="-10 -10 20 20" style="vertical-align:-3px;margin-left:5px"><path d="M0,-9L6,7L0,3L-6,7Z" transform="rotate(${rot})" fill="${col}" stroke="${T.arrowStroke}" stroke-width=".7" stroke-linejoin="round"/></svg>`;
+    }
+    items.push(`<span style="color:${col}">${esc(txt)}${arrow}</span>`);
     if (v != null && !L.bars) dots.push(`<circle cx="${x}" cy="${Y(clamp(s.frac(v), -0.02, 1.03)).toFixed(1)}" r="5.5" fill="#fff" stroke="${L.color}" stroke-width="3"/>`);
   }
   $('#curDots').innerHTML = dots.join('');
   const kind = sceneKind(fc.h.weather_code && fc.h.weather_code[i], fc.h.wind_speed_10m && fc.h.wind_speed_10m[i]);
   const sf = sunFrac(i), phase = phaseOf(sf);
   const scene = kind ? `<div class="scene" aria-hidden="true">${sceneSVG(kind, phase, sf)}</div>` : '';
-  $('#readout').innerHTML = items.length ? `${scene}<span class="t">${fmtTime(fc.t[i])}</span>${items.join('')}` : '';
+  $('#readout').innerHTML = items.length ? `${scene}<span class="t">${fmtTime(fc.t[i]).replace(':', 'H')}</span>${items.join('')}` : '';
   $('#readout').title = kind ? kind.replace('lightrain', 'light rain') + ', ' + phase : '';
   positionHandle();
 }
