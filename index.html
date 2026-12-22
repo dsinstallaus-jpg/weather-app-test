@@ -246,7 +246,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v20 ===== */
+/* ===== Weather graph app, v21 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -291,7 +291,7 @@ const DEFAULTS = {
   order: ['rainProb','temp','wind','rainAmt','feels','gust','humidity','cloud','uv'],
   units: {temp:'c', wind:'kmh', rain:'mm', time:'24'},
   model: 'best_match', days: 1, v: 4, theme: 'dark',
-  map: {token:'', style:'dark', labels:false, marker:true},
+  map: {token:'', style:'dark', labels:false, marker:true, base:'osm'},
   radar: {opacity:0.7, smooth:true, speed:550},
   bom: {show:true, station:'auto', range:'3'}
 };
@@ -1009,16 +1009,22 @@ $('#saveBtn').addEventListener('click', () => {
 let map = null, baseLayer = null, marker = null;
 const radar = {host:'', frames:[], layers:{}, idx:0, timer:null, playing:false};
 function mapNote(t) { const n = $('#mapNote'); n.textContent = t || ''; n.classList.toggle('show', !!t); }
+const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors';
+const BASES = {
+  osm: {name:'OpenStreetMap', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, className:'osm-base', attribution:OSM_ATTR}},
+  positron: {name:'CARTO Positron (light)', url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', opt:{maxZoom:19, subdomains:'abcd', attribution:OSM_ATTR + ' © <a href="https://carto.com/attributions" target="_blank">CARTO</a>'}},
+  darkmatter: {name:'CARTO Dark Matter (dark)', url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', opt:{maxZoom:19, subdomains:'abcd', attribution:OSM_ATTR + ' © <a href="https://carto.com/attributions" target="_blank">CARTO</a>'}},
+  topo: {name:'OpenTopoMap (terrain)', url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', opt:{maxZoom:17, subdomains:'abc', attribution:'Map data: ' + OSM_ATTR + ', SRTM | Map style: © <a href="https://opentopomap.org" target="_blank">OpenTopoMap</a> (CC-BY-SA)'}},
+  esri: {name:'Esri World Imagery (satellite)', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, attribution:'Tiles © Esri, Maxar, Earthstar Geographics and the GIS User Community'}}
+};
 function setBase() {
   if (baseLayer) map.removeLayer(baseLayer);
   mapNote('');
-  // OpenStreetMap standard tiles in both themes; dark mode dims them with a CSS filter (see .osm-base)
-  baseLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom:19, className:'osm-base',
-    attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
-  });
+  const b = BASES[S.map.base] || BASES.osm;
+  // only plain OpenStreetMap gets the dark-mode dimming (via its .osm-base class)
+  baseLayer = L.tileLayer(b.url, b.opt);
   let errs = 0;
-  baseLayer.on('tileerror', () => { if (++errs === 3) mapNote('OpenStreetMap tiles didn\u2019t load. Check your connection.'); });
+  baseLayer.on('tileerror', () => { if (++errs === 3) mapNote(b.name + ' map tiles didn\u2019t load. Try another map in the layers menu.'); });
   baseLayer.on('tileload', () => { if (errs) { errs = 0; mapNote(''); } });
   baseLayer.addTo(map);
 }
@@ -1052,16 +1058,18 @@ function addMapPanel() {
   const p = L.DomUtil.create('div', '', map.getContainer());
   p.id = 'mapPanel';
   p.innerHTML = `<h4>Map display</h4>
+    <div class="mrow"><label for="mpBase">Map</label><select id="mpBase">${Object.entries(BASES).map(([k, b]) => `<option value="${k}">${b.name}</option>`).join('')}</select></div>
     <div class="mrow"><label for="mpOp">Radar opacity</label><input id="mpOp" type="range" min="0.2" max="1" step="0.05"></div>
     <div class="mrow"><label for="mpSpeed">Loop speed</label><select id="mpSpeed"><option value="900">Slow</option><option value="550">Normal</option><option value="300">Fast</option></select></div>
     <div class="mrow"><label for="mpSmooth">Smooth radar edges</label><input id="mpSmooth" type="checkbox"></div>
     <div class="mrow"><label for="mpMarker">Show my place</label><input id="mpMarker" type="checkbox"></div>
     <div class="mrow"><label for="mpBom">Show BOM radar window</label><input id="mpBom" type="checkbox"></div>
     <div class="mrow"><button type="button" id="mpCentre" class="ghost">Centre on place</button></div>
-    <p class="hint" style="margin:4px 0 0">Base map: OpenStreetMap (dimmed in dark mode).</p>`;
+    <p class="hint" style="margin:4px 0 0">Plain OpenStreetMap is dimmed in dark mode; the other maps show as they are.</p>`;
   L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p);
-  $('#mpOp').value = S.radar.opacity; $('#mpSpeed').value = String(S.radar.speed);
+  $('#mpBase').value = S.map.base; $('#mpOp').value = S.radar.opacity; $('#mpSpeed').value = String(S.radar.speed);
   $('#mpSmooth').checked = S.radar.smooth; $('#mpMarker').checked = S.map.marker; $('#mpBom').checked = S.bom.show;
+  $('#mpBase').onchange = e => { S.map.base = e.target.value; saveSettings(); setBase(); };
   $('#mpOp').oninput = e => { S.radar.opacity = +e.target.value; saveSettings(); showFrame(radar.idx); };
   $('#mpSpeed').onchange = e => { S.radar.speed = +e.target.value; saveSettings(); };
   $('#mpSmooth').onchange = e => { S.radar.smooth = e.target.checked; saveSettings(); resetRadarLayers(); showFrame(radar.idx); };
