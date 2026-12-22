@@ -25,16 +25,16 @@
   --sceneop:.55; --scenetint:.45; --rosh:0 1px 2px rgba(223,232,242,.95),0 0 6px rgba(223,232,242,.8);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 .app{max-width:1200px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom)}
 
 /* top bar */
 .top{position:relative;z-index:2000;display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--bar)}
-.search{position:relative;flex:1;display:flex;align-items:center;background:var(--field);border:1px solid var(--border);border-radius:10px}
+.search{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;background:var(--field);border:1px solid var(--border);border-radius:10px}
 .search svg{flex:none;margin-left:10px;opacity:.7}
-#q{flex:1;min-width:0;background:transparent;border:0;outline:0;padding:10px 8px;font-size:16px}
+#q{flex:1;min-width:0;width:100%;background:transparent;border:0;outline:0;padding:10px 8px;font-size:16px}
 #q::-webkit-search-cancel-button{filter:var(--cancelf)}
 .icon{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--border);background:var(--field)}
 .icon:active{background:var(--hover)}
@@ -46,15 +46,26 @@ button{cursor:pointer}
 #results li.none{color:var(--muted);cursor:default}
 
 /* range + legend */
-.rangeRow{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 10px;background:var(--bar);border-top:1px solid var(--sep);position:relative}
+.rangeRow{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 8px;background:var(--bar);border-top:1px solid var(--sep);position:relative}
 .seg{display:inline-flex;border:1px solid var(--border2);border-radius:22px;overflow:hidden}
 .seg button{background:var(--deep);border:0;padding:7px 11px;border-left:1px solid var(--border2);white-space:nowrap}
 .seg button:first-child{border-left:0}
 .seg button.on{background:var(--sel);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);border-radius:22px}
 #nowBtn{flex:none}
+.rangeRow .seg{min-width:0;flex:0 1 auto}
 .rangeRow .seg button{font-size:14px;padding:7px 9px}
+/* narrow phones (e.g. a Fold's front screen): tighter header so nothing goes past the screen edge */
+@media (max-width:400px){
+  .top{gap:6px;padding-left:8px;padding-right:8px}
+  .icon{width:38px;height:38px}
+  .icon.bare{width:32px}
+  .search svg{margin-left:8px}
+  #q{padding:9px 6px}
+  .rangeRow .seg button{font-size:13px;padding:6px 7px}
+  #nowBtn{width:36px;height:36px}
+}
 .legendRow{display:flex;justify-content:space-between;gap:10px;padding:6px 12px;background:var(--bar);border-top:1px solid var(--sep);font-size:14px;white-space:nowrap}
-.legendRow span{overflow:hidden;text-overflow:ellipsis}
+.legendRow span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .legendRow i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin:0 4px 2px 0}
 
 /* graph */
@@ -249,7 +260,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v24 ===== */
+/* ===== Weather graph app, v25 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
