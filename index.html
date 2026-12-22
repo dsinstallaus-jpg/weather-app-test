@@ -80,7 +80,7 @@ button{cursor:pointer}
 #readout .v{display:contents}
 #readout .v i{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
 #handle{position:absolute;z-index:2;width:44px;height:44px;margin-left:-22px;pointer-events:auto;touch-action:none;cursor:ew-resize;display:grid;place-items:center}
-#handle::after{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--accent);background:var(--handlebg)}
+/* v20: no circle; the handle is an invisible strip along the hour line so it can still be dragged */
 #msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;color:var(--muted);pointer-events:auto}
 #msg.show{display:grid}
 #msg button{margin-top:10px;padding:8px 18px;border-radius:18px;border:1px solid var(--border2);background:var(--sel)}
@@ -246,7 +246,7 @@ input[type=range]{accent-color:var(--accent)}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 'use strict';
-/* ===== Weather graph app, v19 ===== */
+/* ===== Weather graph app, v20 ===== */
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -786,6 +786,7 @@ function positionHandle() {
   const x = geom.X(cursorI) - $('#scroller').scrollLeft;
   h.style.left = x + 'px';
   h.style.top = (geom.top - 32) + 'px';
+  h.style.height = Math.max(44, geom.Y(0) - (geom.top - 32)) + 'px';
   h.style.display = (x < -10 || x > geom.W + 10) ? 'none' : '';
 }
 
